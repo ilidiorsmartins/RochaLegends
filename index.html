@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rocha Legends – Equipas equilibradas</title>
-<meta name="claude:search" content="Aplicação em português para sortear equipas de futsal equilibradas. Escolhe quem joga esta semana, junta amigos na mesma equipa e obtém duas equipas (Brancos e Pretos) equilibradas pelo histórico de vitórias e derrotas, com texto pronto para o WhatsApp. Também mostra o ranking de jogadores. Parecida com um gerador de equipas ou sistema de MMR/Elo.">
+<meta name="claude:search" content="Aplicação em português para sortear equipas de futsal equilibradas. Escolhe quem joga esta semana, junta amigos na mesma equipa e obtém duas equipas (Brancos e Pretos) equilibradas pelo histórico de vitórias e derrotas, com texto pronto para o WhatsApp. Parecida com um gerador de equipas ou sistema de MMR/Elo.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -55,7 +55,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <main>
 <h1>Rocha Legends</h1>
-<p class="sub">Equipas equilibradas para a próxima segunda-feira.</p>
+<p class="sub">Matchmaking de equipas com base no histórico de vitórias e derrotas.</p>
 
 <h2>Quem joga esta semana?</h2>
 <div class="chips" id="roster"></div>
@@ -78,10 +78,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <div class="acts"><button class="b" id="again">Sortear de novo</button><button class="b wa" id="share">Enviar no WhatsApp</button><button class="b" id="copy">Copiar texto</button></div>
 </section>
 
-<h2>Ranking</h2>
-<p class="note">Pontuação calculada com o histórico de jogos. Os jogos recentes pesam mais.</p>
-<div class="wrap"><table><thead><tr><th class="n">#</th><th>Jogador</th><th class="n">Pontos</th><th class="n">V</th><th class="n">E</th><th class="n">D</th></tr></thead><tbody id="rank"></tbody></table></div>
-<p class="note" id="info"></p>
 </main>
 <script>
 const SHEET_CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vR4rML0xcfV4IKqqmXT_j7fU5-wQdLcGzV1ASNnHWHZD0ca-KntblOfCXittF62GhdWXPPbQtBetFu8/pub?gid=264404696&single=true&output=csv"; // cola aqui o link CSV da folha de Google publicada
@@ -222,11 +218,6 @@ const text=()=>`⚽ *Rocha Legends – Equipas*\n\n⚪ *Brancos*\n${cur.br.map(n
 $('go').onclick=run;$('again').onclick=run;
 $('share').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(text()),'_blank');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('copy').textContent='Copiado'}catch(e){$('copy').textContent='Não foi possível copiar'}setTimeout(()=>$('copy').textContent='Copiar texto',1800)};
-function drawRank(){
-  const t=table.filter(p=>!skip.has(p.n)&&p.v+p.e+p.d>0).sort((a,b)=>b.mmr-a.mmr);
-  $('rank').innerHTML=t.map((p,i)=>`<tr><td class="n">${i+1}</td><td>${p.n}</td><td class="n">${p.mmr}</td><td class="n">${p.v}</td><td class="n">${p.e}</td><td class="n">${p.d}</td></tr>`).join('');
-  $('info').textContent=`Baseado em ${GAMES.length} jogos registados. V = vitórias, E = empates, D = derrotas.`;
-}
 async function start(){
   if(SHEET_CSV_URL){try{
     const res=await fetch(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now());
@@ -234,7 +225,7 @@ async function start(){
     const g=gamesFromRows(rows);
     if(g.length>3){GAMES=g;MANUAL={...MANUAL,...adjustFromRows(rows)}}
   }catch(e){console.warn('Folha indisponível, a usar dados guardados',e)}}
-  setup();drawRoster();drawRank();
+  setup();drawRoster();
 }
 start();
 </script>
