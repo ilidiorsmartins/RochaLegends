@@ -78,11 +78,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <div class="acts"><button class="b" id="again">Sortear de novo</button><button class="b wa" id="share">Enviar no WhatsApp</button><button class="b" id="copy">Copiar texto</button></div>
 </section>
 
+<h2>Ranking</h2>
+<p class="note">Pontuação calculada com o histórico de jogos. Os jogos recentes pesam mais.</p>
+<div class="wrap"><table><thead><tr><th class="n">#</th><th>Jogador</th><th class="n">Pontos</th><th class="n">V</th><th class="n">E</th><th class="n">D</th></tr></thead><tbody id="rank"></tbody></table></div>
+<p class="note" id="info"></p>
 </main>
 <script>
 const SHEET_CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vR4rML0xcfV4IKqqmXT_j7fU5-wQdLcGzV1ASNnHWHZD0ca-KntblOfCXittF62GhdWXPPbQtBetFu8/pub?gid=264404696&single=true&output=csv"; // cola aqui o link CSV da folha de Google publicada
 let GAMES=[{"d":"2025-02-03","w":["Fernando","Martim","Ilídio","Telmo","Daniel"],"l":["Roberto","Helder","Vasco","Orlando","Ricardo"],"x":[]},{"d":"2025-02-10","w":["Helder","Ronaldo","Telmo","Orlando","Daniel"],"l":["Fernando","Roberto","Martim","Paulo","Ilídio","Ricardo"],"x":[]},{"d":"2025-02-17","w":["Ilídio","Ronaldo","Vasco","Telmo","Orlando","Ricardo"],"l":["Roberto","Martim","Helder","Paulo","Daniel"],"x":[]},{"d":"2025-02-24","w":["Ilídio","Ronaldo","Telmo","Orlando","Daniel","Ricardo"],"l":["Fernando","Roberto","Martim","Helder","Paulo"],"x":[]},{"d":"2025-03-03","w":["Fernando","Paulo","Telmo","Ricardo"],"l":["Ilídio","Ronaldo","Vasco","Orlando","Daniel"],"x":[]},{"d":"2025-03-10","w":["Helder","Ronaldo","Vasco","Telmo","Orlando","Daniel"],"l":["Fernando","Roberto","Martim","Paulo","Ilídio","Ricardo"],"x":[]},{"d":"2025-03-17","w":["Helder","Paulo","Ilídio","Orlando","Daniel"],"l":["Fernando","Roberto","Ronaldo","Canelas","Abilio"],"x":[]},{"d":"2025-03-24","w":[],"l":[],"x":["Fernando","Roberto","Martim","Helder","Paulo","Ilídio","Ronaldo","Telmo","Orlando","Daniel","Ricardo"]},{"d":"2025-03-31","w":["Roberto","Ilídio","Ronaldo","Ricardo","Fernando Terroso"],"l":["Fernando","Martim","Helder","Orlando","Daniel"],"x":[]},{"d":"2025-04-07","w":["Fernando","Martim","Paulo","Telmo","Ricardo"],"l":["Roberto","Helder","Ilídio","Ronaldo","Orlando","Daniel"],"x":[]},{"d":"2025-04-14","w":["Roberto","Helder","Ilídio","Ronaldo","Orlando","Fernando Terroso"],"l":["Fernando","Martim","Paulo","Ricardo"],"x":[]},{"d":"2025-05-12","w":["Roberto","Helder","Ilídio","Ronaldo","Vasco","Daniel"],"l":["Fernando","Paulo","Telmo","Orlando","Ricardo"],"x":[]},{"d":"2025-05-19","w":["Roberto","Ilídio","Ronaldo","Vasco","Fernando Terroso"],"l":["Fernando","Martim","Paulo","Orlando","Daniel"],"x":[]},{"d":"2026-10-19","w":["Roberto","Martim","Ronaldo","Rui","Guilherme","Bruninho"],"l":["Helder","Ilídio","Vasco","Telmo","Orlando","Daniel"],"x":[]},{"d":"2026-10-26","w":["Roberto","Ilídio","Vasco","Nuninho","Bruninho"],"l":["Martim","Ronaldo","Orlando","Daniel","Guilherme"],"x":[]},{"d":"2026-11-02","w":["Ilídio","Ronaldo","Orlando","Daniel","Rui"],"l":["Roberto","Martim","Helder","Vasco","Telmo"],"x":[]},{"d":"2026-11-16","w":["Fernando","Roberto","Paulo","Vasco","Guilherme"],"l":["Ilídio","Ronaldo","Telmo","Orlando","Daniel"],"x":[]},{"d":"2026-11-30","w":["Fernando","Roberto","Martim","Paulo","Ronaldo"],"l":["Ilídio","Orlando","Daniel","Fernando Terroso","Nuninho"],"x":[]},{"d":"2026-12-07","w":["Paulo","Ilídio","Diogo","Nuninho","Bruninho"],"l":["Fernando","Roberto","Ronaldo","Fernando Terroso","Guilherme"],"x":[]},{"d":"2026-12-14","w":["Ilídio","Telmo","Ricardo","Rui","Marlon"],"l":["Roberto","Martim","Vasco","Daniel","Guilherme"],"x":[]}];
-const HALF_LIFE=8, RIDGE=1.0, BASE=1000, SCALE=150;
+const HALF_LIFE=50, RIDGE=1.0, BASE=1000, SCALE=150;
 const SHRINK=0.08; // 0 = só conta o histórico; valores maiores puxam quem tem poucos jogos para 1000
 // Ajuste manual em pontos (positivo = mais forte). Exemplo: {"Bruninho":50,"Ilídio":-30}
 let MANUAL={};
@@ -207,7 +211,7 @@ function run(){
   const r=build(list);
   if(!r){alert('Não é possível separar estes grupos em duas equipas. Reduz os grupos.');return}
   cur=r;
-  const card=(c,t,title)=>`<div class="team ${c}"><h3>${title}</h3><ul>${shuffle([...t]).sort((a,b)=>rate(b)-rate(a)).map(n=>`<li>${n}</li>`).join('')}</ul><div class="m">${t.length} jogadores</div></div>`;
+  const card=(c,t,title)=>`<div class="team ${c}"><h3>${title}</h3><ul>${shuffle([...t]).map(n=>`<li>${n}</li>`).join('')}</ul><div class="m">${t.length} jogadores</div></div>`;
   $('teams').innerHTML=card('w',r.br,'Brancos')+card('p',r.pr,'Pretos');
   const pw=sig((mean(r.br)-mean(r.pr))/SCALE);
   $('bar').innerHTML=`<i style="width:${Math.round(pw*100)}%"></i>`;
@@ -218,6 +222,11 @@ const text=()=>`⚽ *Rocha Legends – Equipas*\n\n⚪ *Brancos*\n${cur.br.map(n
 $('go').onclick=run;$('again').onclick=run;
 $('share').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(text()),'_blank');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('copy').textContent='Copiado'}catch(e){$('copy').textContent='Não foi possível copiar'}setTimeout(()=>$('copy').textContent='Copiar texto',1800)};
+function drawRank(){
+  const t=table.filter(p=>!skip.has(p.n)&&p.v+p.e+p.d>0).sort((a,b)=>b.mmr-a.mmr);
+  $('rank').innerHTML=t.map((p,i)=>`<tr><td class="n">${i+1}</td><td>${p.n}</td><td class="n">${p.mmr}</td><td class="n">${p.v}</td><td class="n">${p.e}</td><td class="n">${p.d}</td></tr>`).join('');
+  $('info').textContent=`Baseado em ${GAMES.length} jogos registados. V = vitórias, E = empates, D = derrotas.`;
+}
 async function start(){
   if(SHEET_CSV_URL){try{
     const res=await fetch(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now());
@@ -225,7 +234,7 @@ async function start(){
     const g=gamesFromRows(rows);
     if(g.length>3){GAMES=g;MANUAL={...MANUAL,...adjustFromRows(rows)}}
   }catch(e){console.warn('Folha indisponível, a usar dados guardados',e)}}
-  setup();drawRoster();
+  setup();drawRoster();drawRank();
 }
 start();
 </script>
