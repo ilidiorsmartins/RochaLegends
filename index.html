@@ -83,6 +83,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 const SHEET_CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vR4rML0xcfV4IKqqmXT_j7fU5-wQdLcGzV1ASNnHWHZD0ca-KntblOfCXittF62GhdWXPPbQtBetFu8/pub?gid=264404696&single=true&output=csv"; // cola aqui o link CSV da folha de Google publicada
 let GAMES=[{"d":"2025-02-03","w":["Fernando","Martim","Ilídio","Telmo","Daniel"],"l":["Roberto","Helder","Vasco","Orlando","Ricardo"],"x":[]},{"d":"2025-02-10","w":["Helder","Ronaldo","Telmo","Orlando","Daniel"],"l":["Fernando","Roberto","Martim","Paulo","Ilídio","Ricardo"],"x":[]},{"d":"2025-02-17","w":["Ilídio","Ronaldo","Vasco","Telmo","Orlando","Ricardo"],"l":["Roberto","Martim","Helder","Paulo","Daniel"],"x":[]},{"d":"2025-02-24","w":["Ilídio","Ronaldo","Telmo","Orlando","Daniel","Ricardo"],"l":["Fernando","Roberto","Martim","Helder","Paulo"],"x":[]},{"d":"2025-03-03","w":["Fernando","Paulo","Telmo","Ricardo"],"l":["Ilídio","Ronaldo","Vasco","Orlando","Daniel"],"x":[]},{"d":"2025-03-10","w":["Helder","Ronaldo","Vasco","Telmo","Orlando","Daniel"],"l":["Fernando","Roberto","Martim","Paulo","Ilídio","Ricardo"],"x":[]},{"d":"2025-03-17","w":["Helder","Paulo","Ilídio","Orlando","Daniel"],"l":["Fernando","Roberto","Ronaldo","Canelas","Abilio"],"x":[]},{"d":"2025-03-24","w":[],"l":[],"x":["Fernando","Roberto","Martim","Helder","Paulo","Ilídio","Ronaldo","Telmo","Orlando","Daniel","Ricardo"]},{"d":"2025-03-31","w":["Roberto","Ilídio","Ronaldo","Ricardo","Fernando Terroso"],"l":["Fernando","Martim","Helder","Orlando","Daniel"],"x":[]},{"d":"2025-04-07","w":["Fernando","Martim","Paulo","Telmo","Ricardo"],"l":["Roberto","Helder","Ilídio","Ronaldo","Orlando","Daniel"],"x":[]},{"d":"2025-04-14","w":["Roberto","Helder","Ilídio","Ronaldo","Orlando","Fernando Terroso"],"l":["Fernando","Martim","Paulo","Ricardo"],"x":[]},{"d":"2025-05-12","w":["Roberto","Helder","Ilídio","Ronaldo","Vasco","Daniel"],"l":["Fernando","Paulo","Telmo","Orlando","Ricardo"],"x":[]},{"d":"2025-05-19","w":["Roberto","Ilídio","Ronaldo","Vasco","Fernando Terroso"],"l":["Fernando","Martim","Paulo","Orlando","Daniel"],"x":[]},{"d":"2026-10-19","w":["Roberto","Martim","Ronaldo","Rui","Guilherme","Bruninho"],"l":["Helder","Ilídio","Vasco","Telmo","Orlando","Daniel"],"x":[]},{"d":"2026-10-26","w":["Roberto","Ilídio","Vasco","Nuninho","Bruninho"],"l":["Martim","Ronaldo","Orlando","Daniel","Guilherme"],"x":[]},{"d":"2026-11-02","w":["Ilídio","Ronaldo","Orlando","Daniel","Rui"],"l":["Roberto","Martim","Helder","Vasco","Telmo"],"x":[]},{"d":"2026-11-16","w":["Fernando","Roberto","Paulo","Vasco","Guilherme"],"l":["Ilídio","Ronaldo","Telmo","Orlando","Daniel"],"x":[]},{"d":"2026-11-30","w":["Fernando","Roberto","Martim","Paulo","Ronaldo"],"l":["Ilídio","Orlando","Daniel","Fernando Terroso","Nuninho"],"x":[]},{"d":"2026-12-07","w":["Paulo","Ilídio","Diogo","Nuninho","Bruninho"],"l":["Fernando","Roberto","Ronaldo","Fernando Terroso","Guilherme"],"x":[]},{"d":"2026-12-14","w":["Ilídio","Telmo","Ricardo","Rui","Marlon"],"l":["Roberto","Martim","Vasco","Daniel","Guilherme"],"x":[]}];
 const HALF_LIFE=8, RIDGE=1.0, BASE=1000, SCALE=150;
+const SHRINK=0.08; // 0 = só conta o histórico; valores maiores puxam quem tem poucos jogos para 1000
+// Ajuste manual em pontos (positivo = mais forte). Exemplo: {"Bruninho":50,"Ilídio":-30}
+let MANUAL={};
 const $=id=>document.getElementById(id);
 const sig=x=>1/(1+Math.exp(-x));
 
@@ -93,7 +96,7 @@ function fit(games){
   const r=Object.fromEntries(names.map(n=>[n,0]));
   const N=g.length, W=g.map((_,i)=>Math.pow(.5,(N-1-i)/HALF_LIFE));
   for(let it=0;it<600;it++){
-    const grad=Object.fromEntries(names.map(n=>[n,RIDGE*r[n]*.25]));
+    const grad=Object.fromEntries(names.map(n=>[n,RIDGE*r[n]*SHRINK]));
     g.forEach((x,i)=>{
       const mw=x.w.reduce((s,n)=>s+r[n],0)/x.w.length, ml=x.l.reduce((s,n)=>s+r[n],0)/x.l.length;
       const e=W[i]*(1-sig(mw-ml));
@@ -104,7 +107,7 @@ function fit(games){
   }
   const rec={};names.forEach(n=>rec[n]={v:0,e:0,d:0});
   games.forEach(x=>{x.w.forEach(n=>rec[n].v++);x.l.forEach(n=>rec[n].d++);x.x.forEach(n=>rec[n].e++)});
-  return names.map(n=>({n,mmr:Math.round(BASE+SCALE*r[n]),...rec[n]}));
+  return names.map(n=>({n,mmr:Math.round(BASE+SCALE*r[n]+(MANUAL[n]||0)),...rec[n]}));
 }
 let table,mmr,roster=[];
 const skip=new Set(['Unsure','Canelas','Abilio']);
@@ -121,8 +124,14 @@ function parseCSV(t){const rows=[];let r=[],c='',q=false;
     else if(ch=='"')q=true;else if(ch==','){r.push(c);c=''}
     else if(ch=='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!='\r')c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}return rows}
+const isAdj=s=>(s||'').trim().toLowerCase()==='ajuste';
+// Coluna "Ajuste" na folha: pontos a somar (ou subtrair) a cada jogador
+function adjustFromRows(rows){const m={};
+  rows[0].forEach((hd,col)=>{if(!isAdj(hd))return;
+    rows.slice(1).forEach(r=>{const n=(r[0]||'').trim(),v=parseFloat((r[col]||'').replace(',','.'));if(n&&!isNaN(v))m[n]=v})});
+  return m}
 function gamesFromRows(rows){const out=[];
-  for(let col=1;col<rows[0].length;col++){const g={d:rows[0][col],w:[],l:[],x:[]};
+  for(let col=1;col<rows[0].length;col++){if(isAdj(rows[0][col]))continue;const g={d:rows[0][col],w:[],l:[],x:[]};
     rows.slice(1).forEach(r=>{const n=(r[0]||'').trim(),v=(r[col]||'').trim();
       if(!n||skip.has(n)||v==='')return;
       if(v=='1')g.w.push(n);else if(v=='-1')g.l.push(n);else if(v=='0')g.x.push(n)});
@@ -212,8 +221,9 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('c
 async function start(){
   if(SHEET_CSV_URL){try{
     const res=await fetch(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now());
-    const g=gamesFromRows(parseCSV(await res.text()));
-    if(g.length>3)GAMES=g;
+    const rows=parseCSV(await res.text());
+    const g=gamesFromRows(rows);
+    if(g.length>3){GAMES=g;MANUAL={...MANUAL,...adjustFromRows(rows)}}
   }catch(e){console.warn('Folha indisponível, a usar dados guardados',e)}}
   setup();drawRoster();
 }
